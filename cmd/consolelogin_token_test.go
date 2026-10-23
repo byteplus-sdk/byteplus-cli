@@ -26,6 +26,43 @@ func withTestConfigDir(t *testing.T) string {
 	return tmpDir
 }
 
+// consoleLoginCredsViaClient resolves the "default" profile of cfg the way
+// business commands do: through NewSimpleClient, which delegates reading,
+// refreshing and writing back the login cache to the SDK. cfg is written to the
+// current test config directory so the SDK sees the same config and cache.
+func consoleLoginCredsViaClient(t *testing.T, cfg *Configure) (*STSCredentials, error) {
+	t.Helper()
+	cfg.Current = "default"
+	if cfg.Profiles["default"].Region == "" {
+		cfg.Profiles["default"].Region = "ap-southeast-1"
+	}
+	data, err := json.Marshal(cfg)
+	if err != nil {
+		t.Fatalf("marshal config: %v", err)
+	}
+	dir, err := configFileDirFunc()
+	if err != nil {
+		t.Fatal(err)
+	}
+	configPath := filepath.Join(dir, ConfigFile)
+	if err := os.WriteFile(configPath, data, 0600); err != nil {
+		t.Fatalf("write config: %v", err)
+	}
+	// Default installation: the SDK provider reads the same config file.
+	t.Setenv("BYTEPLUS_CLI_CONFIG_FILE", configPath)
+	c := NewContext()
+	c.SetConfig(cfg)
+	sdk, err := NewSimpleClient(c)
+	if err != nil {
+		return nil, err
+	}
+	v, err := sdk.Config.Credentials.Get()
+	if err != nil {
+		return nil, err
+	}
+	return &STSCredentials{AccessKeyID: v.AccessKeyID, SecretAccessKey: v.SecretAccessKey, SessionToken: v.SessionToken}, nil
+}
+
 func mustMarshalAccessToken(t *testing.T, creds STSCredentials) json.RawMessage {
 	t.Helper()
 
@@ -36,7 +73,7 @@ func mustMarshalAccessToken(t *testing.T, creds STSCredentials) json.RawMessage 
 	return json.RawMessage(data)
 }
 
-func TestEnsureValidLoginTokenReturnsCachedCredentialsWhenStillValid(t *testing.T) {
+func TestNewSimpleClientConsoleLoginReturnsCachedCredentialsWhenStillValid(t *testing.T) {
 	withTestConfigDir(t)
 
 	cfg := &Configure{
@@ -69,9 +106,9 @@ func TestEnsureValidLoginTokenReturnsCachedCredentialsWhenStillValid(t *testing.
 		t.Fatalf("write login cache: %v", err)
 	}
 
-	creds, err := EnsureValidLoginToken(cfg, "default")
+	creds, err := consoleLoginCredsViaClient(t, cfg)
 	if err != nil {
-		t.Fatalf("EnsureValidLoginToken returned error: %v", err)
+		t.Fatalf("NewSimpleClient credentials returned error: %v", err)
 	}
 
 	if *creds != expected {
@@ -105,7 +142,7 @@ func TestLoginCacheDirUsesCustomDirectoryEnv(t *testing.T) {
 	}
 }
 
-func TestEnsureValidLoginTokenRefreshesExpiredCredentials(t *testing.T) {
+func TestNewSimpleClientConsoleLoginRefreshesExpiredCredentials(t *testing.T) {
 	configDir := withTestConfigDir(t)
 
 	cfg := &Configure{
@@ -173,9 +210,9 @@ func TestEnsureValidLoginTokenRefreshesExpiredCredentials(t *testing.T) {
 		t.Fatalf("write login cache: %v", err)
 	}
 
-	creds, err := EnsureValidLoginToken(cfg, "default")
+	creds, err := consoleLoginCredsViaClient(t, cfg)
 	if err != nil {
-		t.Fatalf("EnsureValidLoginToken returned error: %v", err)
+		t.Fatalf("NewSimpleClient credentials returned error: %v", err)
 	}
 	if *creds != newCreds {
 		t.Fatalf("credentials = %+v, want %+v", *creds, newCreds)
@@ -212,7 +249,7 @@ func TestEnsureValidLoginTokenRefreshesExpiredCredentials(t *testing.T) {
 // Caches written by the removed authorization code flow carry the legacy
 // same-device client ID. Refresh has to replay whatever the cache holds,
 // because signin binds each refresh_token to the client that issued it.
-func TestEnsureValidLoginTokenRefreshesLegacyCacheClientIDs(t *testing.T) {
+func TestNewSimpleClientConsoleLoginRefreshesLegacyCacheClientIDs(t *testing.T) {
 	cases := []struct {
 		name     string
 		clientID string
@@ -278,9 +315,9 @@ func TestEnsureValidLoginTokenRefreshesLegacyCacheClientIDs(t *testing.T) {
 			cfg := &Configure{Profiles: map[string]*Profile{
 				"default": {Name: "default", Mode: ModeConsoleLogin, LoginSession: loginSession},
 			}}
-			creds, err := EnsureValidLoginToken(cfg, "default")
+			creds, err := consoleLoginCredsViaClient(t, cfg)
 			if err != nil {
-				t.Fatalf("EnsureValidLoginToken returned error: %v", err)
+				t.Fatalf("NewSimpleClient credentials returned error: %v", err)
 			}
 			if creds.AccessKeyID != "ak-new" {
 				t.Fatalf("access key = %q, want refreshed ak-new", creds.AccessKeyID)
@@ -297,7 +334,7 @@ func TestEnsureValidLoginTokenRefreshesLegacyCacheClientIDs(t *testing.T) {
 	}
 }
 
-func TestEnsureValidLoginTokenReturnsHelpfulErrorWhenRefreshFails(t *testing.T) {
+func TestNewSimpleClientConsoleLoginReturnsHelpfulErrorWhenRefreshFails(t *testing.T) {
 	withTestConfigDir(t)
 
 	cfg := &Configure{
@@ -336,7 +373,7 @@ func TestEnsureValidLoginTokenReturnsHelpfulErrorWhenRefreshFails(t *testing.T) 
 		t.Fatalf("write login cache: %v", err)
 	}
 
-	_, err := EnsureValidLoginToken(cfg, "default")
+	_, err := consoleLoginCredsViaClient(t, cfg)
 	if err == nil {
 		t.Fatal("expected refresh failure, got nil")
 	}

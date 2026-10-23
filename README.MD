@@ -233,7 +233,7 @@ no-browser: Adding the `--no-browser` parameter to the command line disables the
 Login behavior:
 - If neither profile nor sso-session is provided: error when no sessions are configured; use the only session if one exists; otherwise enter interactive selection with search
 - Only the device code flow is supported; use `--no-browser` to disable auto-opening the browser
-- When running business commands, if the cached SSO access token is expired or close to expiry, the CLI attempts to silently refresh the access token with the cached refresh_token before requesting role credentials
+- When running business commands, if the cached SSO access token is expired or close to expiry, the CLI attempts to silently refresh the access token with the cached refresh_token before requesting role credentials. The refreshed access token is written back to the local token cache, so later commands and other tools built on the BytePlus SDK reuse it instead of refreshing again
 - If the refresh_token is missing, the client registration has expired, or refresh fails, business commands do not automatically open a browser for re-authorization and will ask you to run `bp sso login` again
 
 ##### SSO Logout (sso logout)

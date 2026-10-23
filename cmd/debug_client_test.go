@@ -11,6 +11,7 @@ import (
 )
 
 func TestNewSimpleClientWritesCliDebugSummary(t *testing.T) {
+	persistConfigForTest(t, nil) // isolate from config files written by other tests
 	disableSSL := false
 	ctx := NewContext()
 	ctx.config = &Configure{
@@ -27,6 +28,7 @@ func TestNewSimpleClientWritesCliDebugSummary(t *testing.T) {
 			},
 		},
 	}
+	persistConfigForTest(t, ctx.config)
 	var out bytes.Buffer
 	ctx.debugLogger = &DebugLogger{enabled: true, out: &out}
 
@@ -52,6 +54,7 @@ func TestNewSimpleClientWritesCliDebugSummary(t *testing.T) {
 }
 
 func TestNewSimpleClientUsesProfileEndpointWhenNoFlag(t *testing.T) {
+	persistConfigForTest(t, nil) // isolate from config files written by other tests
 	disableSSL := false
 	ctx := NewContext()
 	ctx.config = &Configure{
@@ -68,6 +71,7 @@ func TestNewSimpleClientUsesProfileEndpointWhenNoFlag(t *testing.T) {
 			},
 		},
 	}
+	persistConfigForTest(t, ctx.config)
 
 	var out bytes.Buffer
 	ctx.debugLogger = &DebugLogger{enabled: true, out: &out}
@@ -91,6 +95,7 @@ func TestNewSimpleClientUsesProfileEndpointWhenNoFlag(t *testing.T) {
 }
 
 func TestCallSdkAppliesCustomHeadersAndJSONContentType(t *testing.T) {
+	persistConfigForTest(t, nil) // isolate from config files written by other tests
 	var gotCT, gotFoo string
 	const contentType = "application/json; profile=readme; charset=utf-8"
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -138,6 +143,7 @@ func TestCallSdkAppliesCustomHeadersAndJSONContentType(t *testing.T) {
 }
 
 func TestCallSdkPreservesLargeJSONInteger(t *testing.T) {
+	persistConfigForTest(t, nil) // isolate from config files written by other tests
 	const wantBody = `{"Id":9223372036854775807}`
 	var gotBody string
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -193,6 +199,7 @@ func TestCallSdkPreservesLargeJSONInteger(t *testing.T) {
 }
 
 func TestCallSdkWritesDebugRequestAttemptWithRequestID(t *testing.T) {
+	persistConfigForTest(t, nil) // isolate from config files written by other tests
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
 		_, _ = w.Write([]byte(`{"ResponseMetadata":{"RequestId":"req-debug-123","Action":"DescribeInstances","Version":"2020-01-01","Service":"ecs","Region":"cn-beijing"},"Result":{"Ok":true}}`))
@@ -242,6 +249,7 @@ func TestCallSdkWritesDebugRequestAttemptWithRequestID(t *testing.T) {
 }
 
 func TestCallSdkWritesDebugRequestAttemptErrorWithRequestID(t *testing.T) {
+	persistConfigForTest(t, nil) // isolate from config files written by other tests
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
 		w.WriteHeader(http.StatusBadRequest)

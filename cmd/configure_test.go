@@ -505,6 +505,7 @@ func TestNewSimpleClientProfileOverrideNotFound(t *testing.T) {
 			},
 		},
 	})
+	persistConfigForTest(t, testCtx.config)
 	flag, _ := testCtx.fixedFlags.AddByName("profile")
 	flag.SetValue("missing")
 
@@ -541,6 +542,7 @@ func TestNewSimpleClientProfileOverrideValid(t *testing.T) {
 			},
 		},
 	})
+	persistConfigForTest(t, testCtx.config)
 	flag, _ := testCtx.fixedFlags.AddByName("profile")
 	flag.SetValue("prod")
 
@@ -569,6 +571,7 @@ func TestNewSimpleClientRegionOverride(t *testing.T) {
 			},
 		},
 	})
+	persistConfigForTest(t, testCtx.config)
 	flag, _ := testCtx.fixedFlags.AddByName("region")
 	flag.SetValue("cn-beijing")
 
@@ -598,6 +601,7 @@ func TestNewSimpleClientEndpointAutoAddressingUsesStandardResolver(t *testing.T)
 			},
 		},
 	})
+	persistConfigForTest(t, testCtx.config)
 
 	client, err := NewSimpleClient(testCtx)
 	if err != nil {
@@ -626,6 +630,7 @@ func TestNewSimpleClientRegionOverrideFixesEmptyProfileRegion(t *testing.T) {
 			},
 		},
 	})
+	persistConfigForTest(t, testCtx.config)
 	flag, _ := testCtx.fixedFlags.AddByName("region")
 	flag.SetValue("ap-southeast-1")
 
@@ -646,6 +651,7 @@ func TestNewSimpleClientRegionOverrideFixesEmptyEnvRegion(t *testing.T) {
 
 	testCtx := NewContext()
 	testCtx.SetConfig(&Configure{Profiles: map[string]*Profile{}})
+	persistConfigForTest(t, testCtx.config)
 	flag, _ := testCtx.fixedFlags.AddByName("region")
 	flag.SetValue("ap-southeast-1")
 
@@ -666,6 +672,7 @@ func TestNewSimpleClientUsesDefaultCredentialChainWithEnvRegion(t *testing.T) {
 
 	testCtx := NewContext()
 	testCtx.SetConfig(&Configure{Profiles: map[string]*Profile{}})
+	persistConfigForTest(t, testCtx.config)
 
 	client, err := NewSimpleClient(testCtx)
 	if err != nil {
@@ -687,6 +694,7 @@ func TestNewSimpleClientNilConfigUsesDefaultCredentialChain(t *testing.T) {
 
 	testCtx := NewContext()
 	testCtx.SetConfig(nil)
+	persistConfigForTest(t, testCtx.config)
 
 	client, err := NewSimpleClient(testCtx)
 	if err != nil {
@@ -705,6 +713,7 @@ func TestNewSimpleClientDisableDefaultCredentials(t *testing.T) {
 
 	testCtx := NewContext()
 	testCtx.SetConfig(&Configure{Profiles: map[string]*Profile{}})
+	persistConfigForTest(t, testCtx.config)
 
 	_, err := NewSimpleClient(testCtx)
 	if err == nil {
@@ -723,6 +732,7 @@ func TestNewSimpleClientRequiresRegion(t *testing.T) {
 
 	testCtx := NewContext()
 	testCtx.SetConfig(&Configure{Profiles: map[string]*Profile{}})
+	persistConfigForTest(t, testCtx.config)
 
 	_, err := NewSimpleClient(testCtx)
 	if err == nil {

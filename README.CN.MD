@@ -330,7 +330,7 @@ no-browser: 在命令行中添加 `--no-browser` 参数会禁止自动打开浏�
 登录行为：
 - 如果既未提供 profile，也未提供 sso-session：无 session 时返回错误；只有一个 session 时直接使用；否则进入带搜索能力的交互式选择
 - 仅支持 device code flow；使用 `--no-browser` 可禁止自动打开浏览器
-- 运行业务命令时，如果缓存的 SSO access token 已过期或接近过期，CLI 会先尝试使用缓存的 refresh_token 静默刷新 access token，再请求角色凭证
+- 运行业务命令时，如果缓存的 SSO access token 已过期或接近过期，CLI 会先尝试使用缓存的 refresh_token 静默刷新 access token，再请求角色凭证。刷新后的 access token 会写回本地 token 缓存，后续命令以及基于 BytePlus SDK 的其他工具可直接复用，无需再次刷新
 - 如果 refresh_token 缺失、client registration 已过期或刷新失败，业务命令不会自动打开浏览器重新授权，而会提示你再次运行 `bp sso login`
 
 ##### SSO 退出（sso logout）

@@ -222,8 +222,8 @@ If `--profile` is empty, the interactive flow lets you press Enter and defaults 
 When the current profile is an SSO profile, service commands automatically check and refresh STS temporary credentials:
 
 - Reuse `session-token` when it has not expired.
-- If STS credentials are missing or expired, use cached SSO access token plus `account-id` / `role-name` to request new STS credentials and write them back to the profile.
-- If the SSO access token is expired or close to expiry, only a silent refresh with refresh token is attempted. Service commands do not automatically open a browser.
+- Otherwise, use the cached SSO access token plus `account-id` / `role-name` to request STS credentials for the command. These STS credentials are kept in memory and are not written to the profile.
+- If the SSO access token is expired or close to expiry, only a silent refresh with refresh token is attempted, and the refreshed access token is written back to the SSO token cache so later commands and other tools built on the BytePlus SDK reuse it. Service commands do not automatically open a browser.
 - If cache is missing, refresh token is missing, client registration expired, or refresh fails, the command asks you to run `bp sso login`.
 
 ### SSO Login

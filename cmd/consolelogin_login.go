@@ -14,6 +14,7 @@ import (
 	"time"
 
 	"github.com/byteplus-sdk/byteplus-cli/util"
+	"github.com/byteplus-sdk/byteplus-go-sdk-v2/byteplus/credentials/clicreds"
 )
 
 const scopeAllAll = "Console:All:All"
@@ -335,7 +336,10 @@ func loginCacheFilePath(loginSession string) (string, error) {
 	return filepath.Join(cacheDir, name), nil
 }
 
-func writeLoginCache(cache *LoginTokenCache) (retErr error) {
+// writeLoginCache writes the token cache to disk with 0600 permissions,
+// following the shared token cache protocol implemented by the SDK (cache lock
+// + atomic replace), so it never races with SDK refresh write-backs.
+func writeLoginCache(cache *LoginTokenCache) error {
 	data, err := json.MarshalIndent(cache, "", "  ")
 	if err != nil {
 		return fmt.Errorf("marshalling login cache: %w", err)
@@ -345,35 +349,8 @@ func writeLoginCache(cache *LoginTokenCache) (retErr error) {
 	if err != nil {
 		return err
 	}
-
-	dir := filepath.Dir(cachePath)
-	tmpFile, err := os.CreateTemp(dir, ".tmp-login-cache-*")
-	if err != nil {
-		return fmt.Errorf("creating temp file: %w", err)
-	}
-	tmpName := tmpFile.Name()
-	closed := false
-	defer func() {
-		if retErr != nil {
-			if !closed {
-				_ = tmpFile.Close()
-			}
-			_ = os.Remove(tmpName)
-		}
-	}()
-
-	if _, err := tmpFile.Write(data); err != nil {
-		return fmt.Errorf("writing temp cache file: %w", err)
-	}
-	if err := tmpFile.Close(); err != nil {
-		return fmt.Errorf("closing temp cache file: %w", err)
-	}
-	closed = true
-	if err := os.Chmod(tmpName, 0600); err != nil {
-		return fmt.Errorf("setting cache file permissions: %w", err)
-	}
-	if err := os.Rename(tmpName, cachePath); err != nil {
-		return fmt.Errorf("renaming temp cache file: %w", err)
+	if err := clicreds.SaveTokenCacheFile(cachePath, data); err != nil {
+		return fmt.Errorf("writing login cache %s: %w", cachePath, err)
 	}
 	return nil
 }
@@ -431,95 +408,20 @@ func extractLoginSession(idToken string) (string, error) {
 	return claims.TRN, nil
 }
 
-// ---------------------------------------------------------------------------
-// EnsureValidLoginToken checks the cached login token for the given profile,
-// refreshes it if expired, and returns usable STS credentials.
-// ---------------------------------------------------------------------------
-
-func EnsureValidLoginToken(cfg *Configure, profileName string) (*STSCredentials, error) {
-	if cfg == nil || cfg.Profiles == nil {
-		return nil, fmt.Errorf("no configuration loaded")
+// warnLoginCachePersistError reports a failed write-back of a refreshed
+// console-login token; the credentials themselves remain usable.
+func warnLoginCachePersistError(err error) {
+	if err == nil {
+		return
 	}
+	fmt.Fprintf(os.Stderr, "Warning: failed to update login cache: %v\n", err)
+}
 
-	profile, ok := cfg.Profiles[profileName]
-	if !ok || profile == nil {
-		return nil, fmt.Errorf("profile %q not found in config", profileName)
+// warnSsoCachePersistError reports a failed write-back of a refreshed SSO
+// access token; the credentials themselves remain usable.
+func warnSsoCachePersistError(err error) {
+	if err == nil {
+		return
 	}
-	if profile.LoginSession == "" {
-		return nil, fmt.Errorf("profile %q does not have a login_session; run 'bp login' first", profileName)
-	}
-
-	cache, err := readLoginCache(profile.LoginSession)
-	if err != nil {
-		return nil, fmt.Errorf("no active session. Please run 'bp login' first")
-	}
-
-	var accessTokenStr string
-	if err := json.Unmarshal(cache.AccessToken, &accessTokenStr); err != nil {
-		accessTokenStr = string(cache.AccessToken)
-	}
-
-	creds, err := ParseSTSCredentials(accessTokenStr)
-	if err != nil {
-		return nil, fmt.Errorf("parsing cached STS credentials: %w", err)
-	}
-
-	issuedAt, err := time.Parse(time.RFC3339, cache.IssuedAt)
-	if err != nil {
-		return nil, fmt.Errorf("parsing issued_at %q: %w", cache.IssuedAt, err)
-	}
-	expiration := issuedAt.Add(time.Duration(cache.ExpiresIn) * time.Second)
-
-	if time.Now().UTC().Before(expiration.Add(-60 * time.Second)) {
-		return creds, nil
-	}
-
-	if cache.RefreshToken == "" {
-		return nil, fmt.Errorf(
-			"no refresh token available. Session expired. Please run 'bp login' to re-authenticate",
-		)
-	}
-
-	endpointURL := cache.EndpointURL
-	if endpointURL == "" {
-		endpointURL = defaultConsoleEndpoint
-	}
-
-	oauthClient := NewConsoleOAuthClient(&ConsoleOAuthClientConfig{
-		EndpointURL: endpointURL,
-	})
-
-	tokenResp, err := oauthClient.ExchangeToken(context.Background(), &ConsoleTokenRequest{
-		GrantType:    "refresh_token",
-		RefreshToken: cache.RefreshToken,
-		ClientID:     cache.ClientID,
-		Scope:        cache.Scope,
-	})
-	if err != nil {
-		return nil, fmt.Errorf(
-			"failed to refresh session token. Please run 'bp login' to re-authenticate. %w", err,
-		)
-	}
-
-	newCreds, err := ParseSTSCredentials(tokenResp.AccessToken)
-	if err != nil {
-		return nil, fmt.Errorf("parsing refreshed STS credentials: %w", err)
-	}
-
-	cache.AccessToken = json.RawMessage(tokenResp.AccessToken)
-	if tokenResp.RefreshToken != "" {
-		cache.RefreshToken = tokenResp.RefreshToken
-	}
-	if tokenResp.IDToken != "" {
-		cache.IDToken = tokenResp.IDToken
-	}
-	cache.IssuedAt = time.Now().UTC().Format(time.RFC3339)
-	cache.ExpiresIn = tokenResp.ExpiresIn
-	cache.TokenType = tokenResp.TokenType
-
-	if err := writeLoginCache(cache); err != nil {
-		fmt.Fprintf(os.Stderr, "Warning: failed to update login cache: %v\n", err)
-	}
-
-	return newCreds, nil
+	fmt.Fprintf(os.Stderr, "Warning: failed to update SSO token cache: %v\n", err)
 }

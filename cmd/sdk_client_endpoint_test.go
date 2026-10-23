@@ -6,6 +6,7 @@ import (
 )
 
 func TestClassifyEndpoint(t *testing.T) {
+	persistConfigForTest(t, nil) // isolate from config files written by other tests
 	tests := []struct {
 		name     string
 		endpoint string
@@ -31,6 +32,7 @@ func TestClassifyEndpoint(t *testing.T) {
 }
 
 func TestResolveClientEndpointPriority(t *testing.T) {
+	persistConfigForTest(t, nil) // isolate from config files written by other tests
 	defer setenvForTest(t, "BYTEPLUS_ENDPOINT", "env.byteplusapi.com")()
 	defer setenvForTest(t, "BYTEPLUS_ENDPOINT_RESOLVER", "")()
 
@@ -45,6 +47,7 @@ func TestResolveClientEndpointPriority(t *testing.T) {
 			},
 		},
 	}
+	persistConfigForTest(t, c.config)
 
 	// profile resolver/host without flag
 	_, _, profile, err := selectInvocationProfile(c)
@@ -74,6 +77,7 @@ func TestResolveClientEndpointPriority(t *testing.T) {
 }
 
 func TestSelectInvocationProfilePriorityAndMissing(t *testing.T) {
+	persistConfigForTest(t, nil) // isolate from config files written by other tests
 	defer setenvForTest(t, "BYTEPLUS_PROFILE", "")()
 
 	cfg := &Configure{
@@ -86,6 +90,7 @@ func TestSelectInvocationProfilePriorityAndMissing(t *testing.T) {
 
 	c := NewContext()
 	c.config = cfg
+	persistConfigForTest(t, c.config)
 	name, source, profile, err := selectInvocationProfile(c)
 	if err != nil || name != "default" || source != "current" || profile == nil {
 		t.Fatalf("current profile: name=%q source=%q profile=%v err=%v", name, source, profile, err)
@@ -93,6 +98,7 @@ func TestSelectInvocationProfilePriorityAndMissing(t *testing.T) {
 
 	c = NewContext()
 	c.config = cfg
+	persistConfigForTest(t, c.config)
 	parser := NewParser([]string{"---profile", "prod"})
 	if _, err := parser.ReadArgs(c); err != nil {
 		t.Fatalf("ReadArgs: %v", err)
@@ -104,6 +110,7 @@ func TestSelectInvocationProfilePriorityAndMissing(t *testing.T) {
 
 	c = NewContext()
 	c.config = cfg
+	persistConfigForTest(t, c.config)
 	parser = NewParser([]string{"---profile", "missing"})
 	if _, err := parser.ReadArgs(c); err != nil {
 		t.Fatalf("ReadArgs: %v", err)
@@ -115,6 +122,7 @@ func TestSelectInvocationProfilePriorityAndMissing(t *testing.T) {
 }
 
 func TestHasEffectiveFixedEndpointMatrix(t *testing.T) {
+	persistConfigForTest(t, nil) // isolate from config files written by other tests
 	t.Run("env host", func(t *testing.T) {
 		defer setenvForTest(t, "BYTEPLUS_ENDPOINT", "open.byteplusapi.com")()
 		defer setenvForTest(t, "BYTEPLUS_ENDPOINT_RESOLVER", "")()
