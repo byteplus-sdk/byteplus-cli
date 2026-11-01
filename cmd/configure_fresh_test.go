@@ -10,8 +10,7 @@ import (
 
 // Loading config on a fresh install must not leave an empty config.json behind.
 func TestLoadConfigDoesNotCreateMissingFile(t *testing.T) {
-	dir, cleanup := withTestConfigDir(t)
-	defer cleanup()
+	dir := withTestConfigDir(t)
 
 	if cfg := LoadConfig(); cfg != nil {
 		t.Fatalf("LoadConfig() = %#v, want nil when config.json is missing", cfg)
@@ -23,8 +22,7 @@ func TestLoadConfigDoesNotCreateMissingFile(t *testing.T) {
 
 // The color commands must work without an existing config and write valid JSON.
 func TestSetEnableColorInitializesMissingConfig(t *testing.T) {
-	dir, cleanup := withTestConfigDir(t)
-	defer cleanup()
+	dir := withTestConfigDir(t)
 	oldCtxConfig, oldConfig := ctx.config, config
 	ctx.config, config = nil, nil
 	defer func() { ctx.config, config = oldCtxConfig, oldConfig }()

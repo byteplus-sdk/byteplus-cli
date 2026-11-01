@@ -12,8 +12,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/volcengine/volcengine-go-sdk/volcengine/client"
-	"github.com/volcengine/volcengine-go-sdk/volcengine/request"
+	"github.com/byteplus-sdk/byteplus-go-sdk-v2/byteplus/client"
+	"github.com/byteplus-sdk/byteplus-go-sdk-v2/byteplus/request"
 )
 
 func TestRedactSensitiveTextValidation(t *testing.T) {
