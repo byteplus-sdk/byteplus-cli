@@ -24,7 +24,9 @@ var (
 )
 
 func init() {
-	config = LoadConfig()
+	var err error
+	config, err = loadConfig()
+	warnConfigLoadError(err)
 	ctx = NewContext()
 	ctx.SetConfig(config)
 }
