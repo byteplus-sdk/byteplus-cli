@@ -1,5 +1,10 @@
 ## BytePlus Command Line Tools
 
+> BytePlus CLI (`bp`) is the official command-line interface for BytePlus, for developers, automation scripts and AI agents: generic OpenAPI calls, credential and profile management, and multi-region service operations.
+>
+> - Install: `npm install -g @byteplus/cli` (prebuilt release binaries and source build documented below)
+> - Official docs: [Getting Started](./docs/1-GettingStarted.md)
+
 ### Overview
 
 1. BytePlus CLI Tool

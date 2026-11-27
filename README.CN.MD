@@ -2,6 +2,11 @@
 
 ## BytePlus 命令行工具
 
+> BytePlus CLI（`bp`）是 BytePlus 官方命令行工具，面向开发者、自动化脚本与 AI Agent，提供通用 OpenAPI 调用、凭证与 profile 管理等能力。
+>
+> - 安装：`npm install -g @byteplus/cli`（Release 预编译包与源码编译见下文）
+> - 官方文档：[Getting Started](./docs/1-GettingStarted.md)
+
 ### 概览
 
 1. BytePlus CLI 工具
