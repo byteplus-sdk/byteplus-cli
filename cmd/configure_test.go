@@ -139,7 +139,7 @@ func TestConfigureSetSupportsOIDCModeFields(t *testing.T) {
 	}
 }
 
-func TestConfigureSetSupportsRamRoleArnModeFields(t *testing.T) {
+func TestConfigureSetKeepsLegacyRamRoleArnModeValue(t *testing.T) {
 	dir := withTestConfigDir(t)
 	resetProfileFlagsForTest(t)
 	withTestCtxConfig(t, &Configure{Profiles: map[string]*Profile{}})
@@ -319,8 +319,8 @@ func TestValidateProfileModeRejectsMissingFields(t *testing.T) {
 			wantErr: "--secret-key",
 		},
 		{
-			name:    "ram role arn missing account",
-			profile: &Profile{Name: "p", Mode: ModeRamRoleArn, AccessKey: "ak", SecretKey: "sk", RoleName: "role"},
+			name:    "iamrole missing account",
+			profile: &Profile{Name: "p", Mode: ModeIamRole, AccessKey: "ak", SecretKey: "sk", RoleName: "role"},
 			wantErr: "--account-id",
 		},
 		{
@@ -366,8 +366,8 @@ func TestValidateProfileModeAcceptsValidModes(t *testing.T) {
 			profile: &Profile{Name: "p", Mode: ModeConsoleLogin, LoginSession: "login-session"},
 		},
 		{
-			name:    "ramrolearn",
-			profile: &Profile{Name: "p", Mode: ModeRamRoleArn, AccessKey: "ak", SecretKey: "sk", RoleName: "role", AccountId: "2100000000"},
+			name:    "iamrole",
+			profile: &Profile{Name: "p", Mode: ModeIamRole, AccessKey: "ak", SecretKey: "sk", RoleName: "role", AccountId: "2100000000"},
 		},
 		{
 			name:    "oidc",

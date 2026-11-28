@@ -43,7 +43,7 @@ const (
 	ModeSSO          = "sso"
 	ModeAK           = "ak"
 	ModeConsoleLogin = "console-login"
-	ModeRamRoleArn   = "ramrolearn"
+	ModeIamRole      = "iamrole"
 	ModeOIDC         = "oidc"
 	ModeEcsRole      = "ecsrole"
 
@@ -59,6 +59,24 @@ const (
 	// reveals how long the original value is.
 	maskedConfigPadding = 16
 )
+
+// modeLegacyRamRoleArn is the earlier name of ModeIamRole. It is still accepted
+// so that existing profiles and scripts keep working, but help, docs and error
+// messages only show ModeIamRole.
+const modeLegacyRamRoleArn = "ramrolearn"
+
+// normalizeProfileMode returns the trimmed, lower-case mode and maps the legacy
+// name of the IAM role mode to ModeIamRole. It is only used for
+// comparison and display; configure set stores the mode exactly as given so a
+// newer bp never rewrites existing profiles.
+func normalizeProfileMode(mode string) string {
+	mode = strings.ToLower(strings.TrimSpace(mode))
+	switch mode {
+	case modeLegacyRamRoleArn:
+		return ModeIamRole
+	}
+	return mode
+}
 
 // maskRule describes how a profile field is hidden when `configure get/list`
 // prints a profile.

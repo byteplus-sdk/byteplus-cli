@@ -36,7 +36,7 @@ When `endpoint-resolver` or `BYTEPLUS_ENDPOINT_RESOLVER` is `standard`, the SDK 
 | `ak` | Static AK/SK credentials, the default mode | `access-key`, `secret-key` |
 | `sso` | Single sign-on | configured with `bp configure sso` |
 | `console-login` | Console OAuth login with temporary STS credentials | written by `bp login` |
-| `ramrolearn` | AssumeRole via STS with AK/SK | `access-key`, `secret-key`, `role-name`, `account-id` |
+| `iamrole` | AssumeRole via STS with AK/SK | `access-key`, `secret-key`, `role-name`, `account-id` |
 | `oidc` | Exchange an OIDC token for temporary credentials | `oidc-token-file`, `role-trn` |
 | `ecsrole` | ECS instance role through IMDS | `role-name` |
 
@@ -66,7 +66,7 @@ bp configure set --profile sts-dev --region ap-southeast-1 \
 ### AssumeRole
 
 ```shell
-bp configure set --profile ram-dev --mode ramrolearn --region ap-southeast-1 \
+bp configure set --profile role-dev --mode iamrole --region ap-southeast-1 \
   --access-key AK --secret-key SK \
   --role-name YourRoleName --account-id 2100000000
 ```
@@ -90,7 +90,7 @@ bp configure set --profile ecs-role --mode ecsrole --region ap-southeast-1 \
 
 ```shell
 profile: Profile name. Required when creating or updating a profile.
-mode: Credential mode. One of ak, sso, console-login, ramrolearn, oidc, ecsrole. New profiles default to ak when omitted.
+mode: Credential mode. One of ak, sso, console-login, iamrole, oidc, ecsrole. New profiles default to ak when omitted.
 access-key: Access Key.
 secret-key: Secret Key.
 session-token: Temporary credential session token.
@@ -101,8 +101,8 @@ http-proxy: HTTP proxy used by the SDK when SSL is disabled.
 https-proxy: HTTPS proxy used by the SDK.
 disable-ssl: Whether to disable SSL. Written only when explicitly provided.
 use-dual-stack: Whether to enable dual-stack endpoints. Written only when explicitly provided.
-role-name: Required for ramrolearn and ecsrole.
-account-id: Required for ramrolearn.
+role-name: Required for iamrole and ecsrole.
+account-id: Required for iamrole.
 oidc-token-file: Required for oidc.
 role-trn: Required for oidc.
 login-session: console-login field written by bp login. Do not configure it manually.
