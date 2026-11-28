@@ -1,7 +1,11 @@
 {
   "name": "@byteplus/cli",
   "version": "1.0.13",
-  "description": "BytePlus CLI npm installer",
+  "description": "BytePlus CLI (bp) — official command-line tool for BytePlus: generic OpenAPI calls, credential and profile management.",
+  "homepage": "https://github.com/byteplus-sdk/byteplus-cli#readme",
+  "bugs": {
+    "url": "https://github.com/byteplus-sdk/byteplus-cli/issues"
+  },
   "bin": {
     "bp": "bin/bp"
   },

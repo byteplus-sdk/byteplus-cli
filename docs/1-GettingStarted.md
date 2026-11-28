@@ -46,7 +46,7 @@ bp upgrade --version 1.0.49
 
 ### Download from Release
 
-1. Open <https://github.com/byteplus/byteplus-cli/releases>.
+1. Open <https://github.com/byteplus-sdk/byteplus-cli/releases>.
 2. Download the archive for your OS and architecture.
 3. Extract it to get `bp`, or `bp.exe` on Windows.
 

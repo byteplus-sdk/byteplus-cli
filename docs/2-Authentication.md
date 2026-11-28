@@ -158,7 +158,7 @@ SSO uses two layers:
 ```shell
 # 1. Create an SSO session. registration-scopes can be omitted
 bp configure sso-session --name my-sso \
-  --start-url https://{custom}.volccloudidentity.com/userportal \
+  --start-url https://{custom}.byteplusidentity.com/userportal \
   --region ap-southeast-1
 
 # 2. Create an SSO profile, authorize with device code, and select account and role
@@ -187,7 +187,7 @@ bp sts GetCallerIdentity
 
 ```shell
 bp configure sso-session --name my-sso \
-  --start-url https://{custom}.volccloudidentity.com/userportal \
+  --start-url https://{custom}.byteplusidentity.com/userportal \
   --region ap-southeast-1 \
   --registration-scopes cloudidentity:account:access,offline_access
 ```
