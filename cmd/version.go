@@ -33,7 +33,7 @@ var clientVersionAndUserAgentHandler = request.NamedHandler{
 }
 
 const clientName = "byteplus-cli"
-var clientVersion = "1.0.24"
+var clientVersion = "1.0.25"
 
 type envGetter func(string) string
 
