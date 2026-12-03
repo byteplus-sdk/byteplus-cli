@@ -13,11 +13,10 @@ import (
 	"time"
 
 	"github.com/byteplus-sdk/byteplus-cli/util"
+	"github.com/byteplus-sdk/byteplus-go-sdk-v2/byteplus/credentials/clicreds"
 	"github.com/google/uuid"
 	"github.com/manifoldco/promptui"
 )
-
-const ssoAccessTokenRefreshWindow = 5 * time.Minute
 
 var (
 	// getSsoConfigFileDir 是 SSO 缓存目录的注入点，生产环境固定使用 util.GetConfigFileDir。
@@ -54,7 +53,6 @@ type SSOService interface {
 	Login() error
 	Logout() error
 	GetAccessToken() (string, error)
-	GetRoleCredentials() (*RoleCredentials, error)
 }
 
 var _ SSOService = (*Sso)(nil)
@@ -86,49 +84,6 @@ func (s *Sso) applySessionDefaults(session *SsoSession) {
 	if len(s.Scopes) == 0 {
 		s.Scopes = session.RegistrationScopes
 	}
-}
-
-func (s *Sso) EnsureValidStsToken(ctx *Context) error {
-	if ctx == nil || ctx.config == nil {
-		return fmt.Errorf("failed to refresh stsToken: failed to obtain the config in ctx")
-	}
-	if s == nil || s.Profile == nil {
-		return fmt.Errorf("failed to refresh stsToken: profile is nil")
-	}
-
-	if s.SsoSessionName == "" {
-		s.SsoSessionName = s.Profile.SsoSessionName
-	}
-	if s.Region == "" {
-		s.Region = s.Profile.Region
-	}
-
-	stsToken := strings.TrimSpace(s.Profile.SessionToken)
-	expiration := s.Profile.StsExpiration
-	if stsToken != "" && expiration > 0 && time.Now().Before(util.UnixTimestampToTime(expiration)) {
-		return nil
-	}
-
-	ssoSession, err := s.loadSsoSession(ctx.config)
-	if err != nil {
-		return err
-	}
-	s.applySessionDefaults(ssoSession)
-	if strings.TrimSpace(s.StartURL) == "" {
-		return fmt.Errorf("the start URL of SSO session %s is not configured", s.SsoSessionName)
-	}
-
-	roleCredentials, err := s.GetRoleCredentials()
-	if err != nil {
-		return fmt.Errorf("failed to get role credentials: %w", err)
-	}
-
-	s.Profile.AccessKey = roleCredentials.AccessKeyID
-	s.Profile.SecretKey = roleCredentials.SecretAccessKey
-	s.Profile.SessionToken = roleCredentials.SessionToken
-	s.Profile.StsExpiration = roleCredentials.Expiration
-	ctx.config.Profiles[s.Profile.Name] = s.Profile
-	return WriteConfigToFile(ctx.config)
 }
 
 type SsoTokenCache struct {
@@ -248,19 +203,6 @@ func tokenExpired(expiresAt string) bool {
 		return true
 	}
 	return time.Now().After(expTime)
-}
-
-// tokenNeedsRefresh 判断 access token 是否需要刷新。
-// 业务命令不会等到完全过期才刷新，而是在过期前窗口内提前静默续期，降低临界过期导致的调用失败概率。
-func tokenNeedsRefresh(expiresAt string) bool {
-	if expiresAt == "" {
-		return true
-	}
-	expTime, err := time.Parse(time.RFC3339, expiresAt)
-	if err != nil {
-		return true
-	}
-	return !time.Now().Add(ssoAccessTokenRefreshWindow).Before(expTime)
 }
 
 func clientSecretExpired(expiresAt int64) bool {
@@ -462,22 +404,6 @@ func (f *DeviceCodeFetcher) ensureClientForInteractiveAuth(ctx context.Context, 
 	}
 	if err := f.persistClientCredentials(client, cached); err != nil {
 		return nil, err
-	}
-	return client, nil
-}
-
-// loadClientForRefresh 返回业务静默刷新可用的 OAuth client。
-// 这里故意不自动注册新 client：注册/授权属于登录语义，业务命令只做 refresh，失败则要求用户显式登录。
-func (f *DeviceCodeFetcher) loadClientForRefresh(cached *SsoTokenCache) (*RegisterClientResponse, error) {
-	client, err := f.loadReusableClient(cached)
-	if err != nil {
-		return nil, err
-	}
-	if client == nil || client.ClientID == "" || client.ClientSecret == "" {
-		return nil, fmt.Errorf("SSO access token cannot be refreshed because client credentials are missing; please log in using the `sso login` command")
-	}
-	if clientSecretExpired(client.ClientSecretExpiresAt) {
-		return nil, fmt.Errorf("SSO access token cannot be refreshed because client registration has expired; please log in using the `sso login` command")
 	}
 	return client, nil
 }
@@ -709,34 +635,6 @@ func (f *DeviceCodeFetcher) GetFreshTokenForLogin() (*SsoTokenCache, error) {
 	return f.performDeviceAuthorization(ctx, client)
 }
 
-// GetValidTokenForBusiness 返回业务命令可用的 access token 缓存。
-// 业务命令只允许静默 refresh，不允许回退到设备码授权，避免普通 API 调用突然打开浏览器或阻塞等待用户授权。
-func (f *DeviceCodeFetcher) GetValidTokenForBusiness() (*SsoTokenCache, error) {
-	ctx := context.Background()
-	cached, err := f.loadCachedToken()
-	if err != nil {
-		return nil, err
-	}
-	if cached == nil || strings.TrimSpace(cached.AccessToken) == "" {
-		return nil, fmt.Errorf("no cached access token found; please log in using the `sso login` command")
-	}
-	if !tokenNeedsRefresh(cached.ExpiresAt) {
-		return cached, nil
-	}
-	if strings.TrimSpace(cached.RefreshToken) == "" {
-		return nil, fmt.Errorf("SSO access token cannot be refreshed because refresh token is missing; please log in using the `sso login` command")
-	}
-	client, err := f.loadClientForRefresh(cached)
-	if err != nil {
-		return nil, err
-	}
-	token, err := f.refreshToken(ctx, cached.RefreshToken, client)
-	if err != nil {
-		return nil, fmt.Errorf("failed to refresh SSO access token; please log in using the `sso login` command: %w", err)
-	}
-	return token, nil
-}
-
 func (s *Sso) SetProfile() error {
 	if !s.UseDeviceCode {
 		return fmt.Errorf("currently, only device code authentication is supported")
@@ -794,10 +692,13 @@ func (s *Sso) setAccessTokenToCache(startURL, sessionName string, token *SsoToke
 	}
 	_ = os.Chmod(cacheDir, 0700)
 
+	data, err := json.MarshalIndent(token, "", "  ")
+	if err != nil {
+		return fmt.Errorf("failed to encode the token cache: %v", err)
+	}
 	fileName := s.generateCacheFileName(startURL, sessionName)
-	filePath := filepath.Join(cacheDir, fileName)
-
-	return writeJSONFileAtomic(filePath, 0600, token)
+	// 遵循 SDK 共享 cache 协议：先删除 cache 锁，再原子替换。
+	return clicreds.SaveTokenCacheFile(filepath.Join(cacheDir, fileName), data)
 }
 
 func (s *Sso) chooseAccountAndRole(token *SsoTokenCache) (string, string, error) {
@@ -835,26 +736,6 @@ func (s *Sso) chooseAccountAndRole(token *SsoTokenCache) (string, string, error)
 	}
 
 	return account.AccountID, role.RoleName, nil
-}
-
-func (s *Sso) GetRoleCredentials() (*RoleCredentials, error) {
-	accessToken, err := s.GetValidAccessToken()
-	if err != nil {
-		return nil, fmt.Errorf("failed to get access token: %w", err)
-	}
-
-	var client PortalClientAPI = newPortalClientForSSO(s.Region)
-	ctx := context.Background()
-	resp, err := client.GetRoleCredentials(ctx, &GetRoleCredentialsRequest{
-		AccessToken: accessToken,
-		AccountID:   s.Profile.AccountId,
-		RoleName:    s.Profile.RoleName,
-	})
-	if err != nil {
-		return nil, fmt.Errorf("failed to get role credentials: %w", err)
-	}
-
-	return &resp.RoleCredentials, nil
 }
 
 func (s *Sso) fetchAllAccounts(ctx context.Context, client PortalClientAPI, accessToken string) ([]AccountInfo, error) {
@@ -1032,17 +913,6 @@ func (s *Sso) GetAccessToken() (string, error) {
 	return tokenCache.AccessToken, nil
 }
 
-// GetValidAccessToken 获取业务命令可用的 access token。
-// access token 未进入刷新窗口时直接复用；过期或即将过期时仅尝试 refresh_token 静默续期。
-func (s *Sso) GetValidAccessToken() (string, error) {
-	fetcher := newDeviceCodeFetcher(s)
-	tokenCache, err := fetcher.GetValidTokenForBusiness()
-	if err != nil {
-		return "", err
-	}
-	return tokenCache.AccessToken, nil
-}
-
 func (s *Sso) Login() error {
 	if !s.UseDeviceCode {
 		return fmt.Errorf("currently, only device code authentication is supported")
@@ -1084,21 +954,22 @@ func (s *Sso) Logout() error {
 		return fmt.Errorf("the sign-in URL of SSO session %s is not configured", s.SsoSessionName)
 	}
 
+	filePath, err := s.tokenCacheFilePath()
+	if err != nil {
+		return err
+	}
 	tokenCache, err := s.readTokenCache()
 	if err != nil {
 		return err
 	}
-
-	if tokenCache == nil {
-		return s.clearProfileStsCredentials(cfg)
+	if tokenCache != nil {
+		if err := s.revokeCachedToken(tokenCache); err != nil {
+			return err
+		}
 	}
-
-	if err := s.revokeCachedToken(tokenCache); err != nil {
-		return err
-	}
-
-	if err := s.clearCachedToken(tokenCache); err != nil {
-		return err
+	// logout 优先级最高：删除 cache 锁与 cache 文件，不等待 SDK 写回。
+	if err := clicreds.RemoveTokenCacheFile(filePath); err != nil {
+		return fmt.Errorf("failed to remove token cache file: %v", err)
 	}
 
 	if err := s.clearProfileStsCredentials(cfg); err != nil {
@@ -1129,20 +1000,6 @@ func (s *Sso) revokeCachedToken(tokenCache *SsoTokenCache) error {
 		ClientSecret: clientSecret,
 		Token:        token,
 	})
-}
-
-func (s *Sso) clearCachedToken(tokenCache *SsoTokenCache) error {
-	if tokenCache == nil {
-		return fmt.Errorf("token cache is empty")
-	}
-	filePath, err := s.tokenCacheFilePath()
-	if err != nil {
-		return err
-	}
-	if err := os.Remove(filePath); err != nil && !os.IsNotExist(err) {
-		return fmt.Errorf("failed to remove token cache file: %v", err)
-	}
-	return nil
 }
 
 func (s *Sso) clearProfileStsCredentials(cfg *Configure) error {

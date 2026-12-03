@@ -117,11 +117,11 @@ func newConfigureSetCmd() *cobra.Command {
       1. if profile not exist, add new;
       2. if profile exist, modify target field
 
-  supported modes: ak, sso, console-login, ramrolearn, oidc, ecsrole
+  supported modes: ak, sso, console-login, iamrole, oidc, ecsrole
 
 Examples:
   bp configure set --profile test --region ap-southeast-1 --access-key ak --secret-key sk
-  bp configure set --profile test-ram --mode ramrolearn --region ap-southeast-1 --access-key ak --secret-key sk --role-name YourRoleName --account-id 2100000000
+  bp configure set --profile test-role --mode iamrole --region ap-southeast-1 --access-key ak --secret-key sk --role-name YourRoleName --account-id 2100000000
   bp configure set --profile test-oidc --mode oidc --region ap-southeast-1 --oidc-token-file /path/to/oidc/token --role-trn trn:iam::2100000000:role/YourRoleName
   bp configure set --profile test-ecs --mode ecsrole --region ap-southeast-1 --role-name YourEcsRoleName`,
 		DisableFlagsInUseLine: true,
@@ -130,7 +130,7 @@ Examples:
 	cmd.SetUsageTemplate(configureActionUsageTemplate())
 
 	cmd.Flags().StringVar(&profileFlags.Name, "profile", "", "target profile name")
-	cmd.Flags().StringVar(&profileFlags.Mode, "mode", "", "credential mode (ak, sso, console-login, ramrolearn, oidc, ecsrole)")
+	cmd.Flags().StringVar(&profileFlags.Mode, "mode", "", "credential mode (ak, sso, console-login, iamrole, oidc, ecsrole)")
 	cmd.Flags().StringVar(&profileFlags.AccessKey, "access-key", "", "your access key(AK)")
 	cmd.Flags().StringVar(&profileFlags.SecretKey, "secret-key", "", "your secret key(SK)")
 	cmd.Flags().StringVar(&profileFlags.Region, "region", "", "your region")
@@ -140,8 +140,8 @@ Examples:
 	cmd.Flags().StringVar(&profileFlags.HTTPSProxy, "https-proxy", "", "HTTPS proxy URL used by the SDK")
 	cmd.Flags().StringVar(&profileFlags.SessionToken, "session-token", "", "your session token")
 	cmd.Flags().StringVar(&profileFlags.SsoSessionName, "sso-session", "", "your sso session name")
-	cmd.Flags().StringVar(&profileFlags.AccountId, "account-id", "", "your account id (required for ramrolearn mode)")
-	cmd.Flags().StringVar(&profileFlags.RoleName, "role-name", "", "your role name (required for ramrolearn/ecsrole mode)")
+	cmd.Flags().StringVar(&profileFlags.AccountId, "account-id", "", "your account id (required for iamrole mode)")
+	cmd.Flags().StringVar(&profileFlags.RoleName, "role-name", "", "your role name (required for iamrole/ecsrole mode)")
 	cmd.Flags().StringVar(&profileFlags.OidcTokenFile, "oidc-token-file", "", "path to OIDC token file (required for oidc mode)")
 	cmd.Flags().StringVar(&profileFlags.RoleTrn, "role-trn", "", "role TRN (required for oidc mode)")
 
@@ -156,7 +156,7 @@ Examples:
 
 // validateProfileMode 校验 profile 的 mode 及其必填参数
 func validateProfileMode(profile *Profile) error {
-	mode := strings.ToLower(strings.TrimSpace(profile.Mode))
+	mode := normalizeProfileMode(profile.Mode)
 	switch mode {
 	case "", ModeAK:
 		if profile.AccessKey == "" {
@@ -171,18 +171,18 @@ func validateProfileMode(profile *Profile) error {
 		if profile.LoginSession == "" {
 			return fmt.Errorf("mode %q requires login-session; run 'bp login' first", ModeConsoleLogin)
 		}
-	case ModeRamRoleArn:
+	case ModeIamRole:
 		if profile.AccessKey == "" {
-			return fmt.Errorf("mode %q requires --access-key", ModeRamRoleArn)
+			return fmt.Errorf("mode %q requires --access-key", ModeIamRole)
 		}
 		if profile.SecretKey == "" {
-			return fmt.Errorf("mode %q requires --secret-key", ModeRamRoleArn)
+			return fmt.Errorf("mode %q requires --secret-key", ModeIamRole)
 		}
 		if profile.RoleName == "" {
-			return fmt.Errorf("mode %q requires --role-name", ModeRamRoleArn)
+			return fmt.Errorf("mode %q requires --role-name", ModeIamRole)
 		}
 		if profile.AccountId == "" {
-			return fmt.Errorf("mode %q requires --account-id", ModeRamRoleArn)
+			return fmt.Errorf("mode %q requires --account-id", ModeIamRole)
 		}
 	case ModeOIDC:
 		if profile.OidcTokenFile == "" {
@@ -196,7 +196,7 @@ func validateProfileMode(profile *Profile) error {
 			return fmt.Errorf("mode %q requires --role-name", ModeEcsRole)
 		}
 	default:
-		return fmt.Errorf("unsupported mode %q, supported modes: ak, sso, console-login, ramrolearn, oidc, ecsrole", mode)
+		return fmt.Errorf("unsupported mode %q, supported modes: ak, sso, console-login, iamrole, oidc, ecsrole", mode)
 	}
 	return nil
 }

@@ -12,6 +12,7 @@ import (
 )
 
 func TestForceErrorMessagesLocalized(t *testing.T) {
+	persistConfigForTest(t, nil) // isolate from config files written by other tests
 	// English-only CLI: force validation errors are always English.
 	c := NewContext()
 	parser := NewParser([]string{"---force"})
@@ -80,6 +81,7 @@ func TestIsForceEnabled(t *testing.T) {
 }
 
 func TestValidateForceCallRequiresVersion(t *testing.T) {
+	persistConfigForTest(t, nil) // isolate from config files written by other tests
 	c := NewContext()
 	parser := NewParser([]string{"---force"})
 	if _, err := parser.ReadArgs(c); err != nil {
@@ -95,6 +97,7 @@ func TestValidateForceCallRequiresVersion(t *testing.T) {
 }
 
 func TestValidateForceCallRequiresEndpointForUnlistedService(t *testing.T) {
+	persistConfigForTest(t, nil) // isolate from config files written by other tests
 	defer setenvForTest(t, "BYTEPLUS_ENDPOINT", "")()
 	c := NewContext()
 	parser := NewParser([]string{"---force", "---version", "2024-01-01"})
@@ -124,6 +127,7 @@ func TestValidateForceCallAcceptsProfileEndpointForUnlistedService(t *testing.T)
 			},
 		},
 	}
+	persistConfigForTest(t, c.config)
 	parser := NewParser([]string{"---force", "---version", "2024-01-01"})
 	if _, err := parser.ReadArgs(c); err != nil {
 		t.Fatalf("ReadArgs returned error: %v", err)
@@ -134,6 +138,7 @@ func TestValidateForceCallAcceptsProfileEndpointForUnlistedService(t *testing.T)
 }
 
 func TestValidateForceCallAcceptsEnvEndpointForUnlistedService(t *testing.T) {
+	persistConfigForTest(t, nil) // isolate from config files written by other tests
 	defer setenvForTest(t, "BYTEPLUS_ENDPOINT", "open.byteplusapi.com")()
 	defer setenvForTest(t, "BYTEPLUS_ENDPOINT_RESOLVER", "")()
 	c := NewContext()
@@ -147,6 +152,7 @@ func TestValidateForceCallAcceptsEnvEndpointForUnlistedService(t *testing.T) {
 }
 
 func TestValidateForceCallRejectsStandardResolverWithoutFixedHost(t *testing.T) {
+	persistConfigForTest(t, nil) // isolate from config files written by other tests
 	defer setenvForTest(t, "BYTEPLUS_ENDPOINT", "")()
 	defer setenvForTest(t, "BYTEPLUS_ENDPOINT_RESOLVER", "standard")()
 	c := NewContext()
@@ -177,6 +183,7 @@ func TestValidateForceCallRejectsProfileEndpointWhenResolverStandard(t *testing.
 			},
 		},
 	}
+	persistConfigForTest(t, c.config)
 	parser := NewParser([]string{"---force", "---version", "2024-01-01"})
 	if _, err := parser.ReadArgs(c); err != nil {
 		t.Fatalf("ReadArgs returned error: %v", err)
@@ -202,6 +209,7 @@ func TestValidateForceCallAcceptsExplicitEndpointWithStandardResolver(t *testing
 			},
 		},
 	}
+	persistConfigForTest(t, c.config)
 	parser := NewParser([]string{"---force", "---version", "2024-01-01", "---endpoint", "open.byteplusapi.com"})
 	if _, err := parser.ReadArgs(c); err != nil {
 		t.Fatalf("ReadArgs returned error: %v", err)
@@ -212,6 +220,7 @@ func TestValidateForceCallAcceptsExplicitEndpointWithStandardResolver(t *testing
 }
 
 func TestValidateForceCallRejectsAutoAddressingAsFixedHost(t *testing.T) {
+	persistConfigForTest(t, nil) // isolate from config files written by other tests
 	defer setenvForTest(t, "BYTEPLUS_ENDPOINT", "auto-addressing")()
 	defer setenvForTest(t, "BYTEPLUS_ENDPOINT_RESOLVER", "")()
 	c := NewContext()
@@ -229,6 +238,7 @@ func TestValidateForceCallRejectsAutoAddressingAsFixedHost(t *testing.T) {
 }
 
 func TestValidateForceCallRejectsExplicitAutoAddressingEndpoint(t *testing.T) {
+	persistConfigForTest(t, nil) // isolate from config files written by other tests
 	defer setenvForTest(t, "BYTEPLUS_ENDPOINT", "")()
 	c := NewContext()
 	parser := NewParser([]string{"---force", "---version", "2024-01-01", "---endpoint", "auto-addressing"})
@@ -241,6 +251,7 @@ func TestValidateForceCallRejectsExplicitAutoAddressingEndpoint(t *testing.T) {
 }
 
 func TestValidateForceCallRejectsEnvHostWhenEnvResolverStandard(t *testing.T) {
+	persistConfigForTest(t, nil) // isolate from config files written by other tests
 	defer setenvForTest(t, "BYTEPLUS_ENDPOINT", "open.byteplusapi.com")()
 	defer setenvForTest(t, "BYTEPLUS_ENDPOINT_RESOLVER", "standard")()
 	c := NewContext()
@@ -263,6 +274,7 @@ func TestValidateForceCallUsesNonCurrentProfileEndpoint(t *testing.T) {
 			"prod":    {Name: "prod", Endpoint: "prod.byteplusapi.com"},
 		},
 	}
+	persistConfigForTest(t, c.config)
 	parser := NewParser([]string{"---force", "---version", "2024-01-01", "---profile", "prod"})
 	if _, err := parser.ReadArgs(c); err != nil {
 		t.Fatalf("ReadArgs returned error: %v", err)
@@ -278,6 +290,7 @@ func TestValidateForceCallRejectsMissingProfile(t *testing.T) {
 		Current:  "default",
 		Profiles: map[string]*Profile{"default": {Name: "default", Endpoint: "open.byteplusapi.com"}},
 	}
+	persistConfigForTest(t, c.config)
 	parser := NewParser([]string{"---force", "---version", "2024-01-01", "---profile", "missing"})
 	if _, err := parser.ReadArgs(c); err != nil {
 		t.Fatalf("ReadArgs returned error: %v", err)
@@ -289,6 +302,7 @@ func TestValidateForceCallRejectsMissingProfile(t *testing.T) {
 }
 
 func TestValidateForceCallFallsBackToMetadataVersionForKnownService(t *testing.T) {
+	persistConfigForTest(t, nil) // isolate from config files written by other tests
 	c := NewContext()
 	parser := NewParser([]string{"---force"})
 	if _, err := parser.ReadArgs(c); err != nil {
@@ -303,6 +317,7 @@ func TestValidateForceCallFallsBackToMetadataVersionForKnownService(t *testing.T
 }
 
 func TestCallSdkReturnsErrorWhenEndpointResolutionFails(t *testing.T) {
+	persistConfigForTest(t, nil) // isolate from config files written by other tests
 	defer setenvForTest(t, "BYTEPLUS_ACCESS_KEY", "ak-test")()
 	defer setenvForTest(t, "BYTEPLUS_SECRET_KEY", "sk-test")()
 	defer setenvForTest(t, "BYTEPLUS_REGION", "cn-beijing")()
@@ -678,6 +693,7 @@ func TestBuildForceInputOmitsFixedFlags(t *testing.T) {
 }
 
 func TestTryExecuteGenericInvokeSkipsKnownService(t *testing.T) {
+	persistConfigForTest(t, nil) // isolate from config files written by other tests
 	err := tryExecuteGenericInvoke([]string{"sts", "GetCallerIdentity"})
 	if !errors.Is(err, errNotGenericInvoke) {
 		t.Fatalf("expected errNotGenericInvoke, got %v", err)
@@ -685,6 +701,7 @@ func TestTryExecuteGenericInvokeSkipsKnownService(t *testing.T) {
 }
 
 func TestTryExecuteGenericInvokeSkipsBuiltinCommand(t *testing.T) {
+	persistConfigForTest(t, nil) // isolate from config files written by other tests
 	err := tryExecuteGenericInvoke([]string{"configure", "list"})
 	if !errors.Is(err, errNotGenericInvoke) {
 		t.Fatalf("expected errNotGenericInvoke, got %v", err)
@@ -700,6 +717,7 @@ func ensureInitRootCmd() {
 }
 
 func TestTryExecuteGenericInvokeSkipsHelpCommand(t *testing.T) {
+	persistConfigForTest(t, nil) // isolate from config files written by other tests
 	// help/version 在 initRootCmd 中注册（与 runMain 一致）。
 	ensureInitRootCmd()
 	err := tryExecuteGenericInvoke([]string{"help"})
@@ -709,6 +727,7 @@ func TestTryExecuteGenericInvokeSkipsHelpCommand(t *testing.T) {
 }
 
 func TestIsRegisteredRootSubcommandCoversRootCommands(t *testing.T) {
+	persistConfigForTest(t, nil) // isolate from config files written by other tests
 	ensureInitRootCmd()
 
 	// 动态覆盖：凡已挂到 rootCmd 的名称都必须被识别（新增根命令无需再改名单）。
@@ -734,6 +753,7 @@ func TestIsRegisteredRootSubcommandCoversRootCommands(t *testing.T) {
 }
 
 func TestIsRegisteredRootSubcommandTracksNewRootCommand(t *testing.T) {
+	persistConfigForTest(t, nil) // isolate from config files written by other tests
 	const name = "force-reg-probe-cmd"
 	if isRegisteredRootSubcommand(name) {
 		t.Fatalf("%q unexpectedly already registered", name)
@@ -752,6 +772,7 @@ func TestIsRegisteredRootSubcommandTracksNewRootCommand(t *testing.T) {
 }
 
 func TestTryExecuteGenericInvokeSkipsRootFlags(t *testing.T) {
+	persistConfigForTest(t, nil) // isolate from config files written by other tests
 	for _, arg := range []string{"-v", "--version", "-h", "--help", "-x", "--foo", "---force"} {
 		t.Run(arg, func(t *testing.T) {
 			err := tryExecuteGenericInvoke([]string{arg})
@@ -763,6 +784,7 @@ func TestTryExecuteGenericInvokeSkipsRootFlags(t *testing.T) {
 }
 
 func TestTryExecuteGenericInvokeForceBeforeActionName(t *testing.T) {
+	persistConfigForTest(t, nil) // isolate from config files written by other tests
 	stubExecuteInvocation(t, errStubInvocation)
 	err := tryExecuteGenericInvoke([]string{
 		"newservice", "---version", "2024-01-01", "---endpoint", "newservice.cn-beijing.byteplusapi.com", "---force", "DescribeNewResource",
@@ -776,6 +798,7 @@ func TestTryExecuteGenericInvokeForceBeforeActionName(t *testing.T) {
 }
 
 func TestTryExecuteGenericInvokeRequiresForce(t *testing.T) {
+	persistConfigForTest(t, nil) // isolate from config files written by other tests
 	err := tryExecuteGenericInvoke([]string{"newservice", "DescribeNewResource", "---version", "2024-01-01"})
 	if err == nil {
 		t.Fatal("expected error without --force")
@@ -786,6 +809,7 @@ func TestTryExecuteGenericInvokeRequiresForce(t *testing.T) {
 }
 
 func TestTryExecuteGenericInvokeDescriptionDashHIsNotHelp(t *testing.T) {
+	persistConfigForTest(t, nil) // isolate from config files written by other tests
 	// -h as an API flag value must not short-circuit to unknown-service help (nil error).
 	err := tryExecuteGenericInvoke([]string{"newservice", "DescribeNewResource", "--Description", "-h"})
 	if err == nil {
@@ -800,6 +824,7 @@ func TestTryExecuteGenericInvokeDescriptionDashHIsNotHelp(t *testing.T) {
 // preprocessing boundary: public system flags must still reach the generic
 // invocation path after root argument preprocessing.
 func TestForcePathAcceptsArgsAfterSystemFlagPreprocess(t *testing.T) {
+	persistConfigForTest(t, nil) // isolate from config files written by other tests
 	stubExecuteInvocation(t, errStubInvocation)
 	raw := []string{
 		"unknownsvc", "SomeAction",
@@ -813,6 +838,7 @@ func TestForcePathAcceptsArgsAfterSystemFlagPreprocess(t *testing.T) {
 }
 
 func TestPrintUnknownServiceHelp(t *testing.T) {
+	persistConfigForTest(t, nil) // isolate from config files written by other tests
 	oldStdout := os.Stdout
 	r, w, pipeErr := os.Pipe()
 	if pipeErr != nil {
@@ -854,6 +880,7 @@ func TestPrintUnknownServiceHelp(t *testing.T) {
 }
 
 func TestTryExecuteGenericInvokeShowsHelpWithoutAction(t *testing.T) {
+	persistConfigForTest(t, nil) // isolate from config files written by other tests
 	err := tryExecuteGenericInvoke([]string{"newservice"})
 	if err != nil {
 		t.Fatalf("expected usage help without error, got: %v", err)
@@ -920,6 +947,7 @@ func TestAPIVersionForCallPrefersFlag(t *testing.T) {
 }
 
 func TestTryExecuteGenericInvokeRequiresActionWhenOnlyFlags(t *testing.T) {
+	persistConfigForTest(t, nil) // isolate from config files written by other tests
 	err := tryExecuteGenericInvoke([]string{"newservice", "---version", "2024-01-01"})
 	if err == nil {
 		t.Fatal("expected error when only flags and no action")

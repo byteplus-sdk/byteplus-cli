@@ -3,6 +3,8 @@ package cmd
 import (
 	"fmt"
 	"os"
+
+	"github.com/byteplus-sdk/byteplus-go-sdk-v2/byteplus/credentials/clicreds"
 )
 
 // ConsoleLogout holds runtime state for the byteplus logout flow.
@@ -121,7 +123,7 @@ func removeLoginCache(loginSession string) error {
 		return fmt.Errorf("resolving cache file path: %w", err)
 	}
 
-	if err := os.Remove(cachePath); err != nil && !os.IsNotExist(err) {
+	if err := clicreds.RemoveTokenCacheFile(cachePath); err != nil {
 		return fmt.Errorf("removing %s: %w", cachePath, err)
 	}
 	return nil

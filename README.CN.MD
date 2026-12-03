@@ -65,13 +65,13 @@ bp configure set --profile ecs-prod --mode ecsrole --region ap-southeast-1 --rol
 
 ```shell
 profile: 配置名称。如果已存在则更新，否则新建。
-mode: 凭证模式。支持 ak、sso、console-login、ramrolearn、oidc、ecsrole。默认值为 ak。
+mode: 凭证模式。支持 ak、sso、console-login、iamrole、oidc、ecsrole。默认值为 ak。
 access-key: 你的 AK
 secret-key: 你的 SK
 region: 可选 Region，例如 ap-southeast-1
 session-token: 可选临时 session token，用于 STS 凭证
-account-id: 账号 ID，ramrolearn 模式必填
-role-name: 角色名称，ramrolearn 和 ecsrole 模式必填
+account-id: 账号 ID，iamrole 模式必填
+role-name: 角色名称，iamrole 和 ecsrole 模式必填
 oidc-token-file: OIDC token 文件路径，oidc 模式必填
 role-trn: 角色 TRN，oidc 模式必填
 disable-ssl: 是否禁用 SSL，默认值为 false
@@ -87,7 +87,7 @@ use-dual-stack: 可选；为 true 时启用双栈 endpoint。默认值为 false�
 | `ak` | 静态 AK/SK 凭证（默认） | `access-key`、`secret-key` |
 | `sso` | SSO 登录 | 通过 `bp configure sso` 配置；需要作为当前 profile 使用时，通过 `bp configure profile` 激活 |
 | `console-login` | Console Login 临时 STS 凭证 | 通过 `bp login` 配置，该命令会写入 `login-session`；请勿手动配置 |
-| `ramrolearn` | 通过 STS AssumeRole | `access-key`、`secret-key`、`role-name`、`account-id` |
+| `iamrole` | 通过 STS AssumeRole | `access-key`、`secret-key`、`role-name`、`account-id` |
 | `oidc` | OIDC token 交换 | `oidc-token-file`、`role-trn` |
 | `ecsrole` | 通过 IMDS 获取 ECS 实例角色 | `role-name` |
 
@@ -100,7 +100,7 @@ use-dual-stack: 可选；为 true 时启用双栈 endpoint。默认值为 false�
 bp configure set --profile ak-prod --mode ak --region ap-southeast-1 --access-key AK --secret-key SK
 
 # 使用 AK/SK Assume Role。
-bp configure set --profile role-prod --mode ramrolearn --region ap-southeast-1 --access-key AK --secret-key SK --account-id 123456789012 --role-name example-role
+bp configure set --profile role-prod --mode iamrole --region ap-southeast-1 --access-key AK --secret-key SK --account-id 123456789012 --role-name example-role
 
 # OIDC token 文件。
 bp configure set --profile oidc-prod --mode oidc --region ap-southeast-1 --oidc-token-file /var/run/token --role-trn trn:iam::123456789012:role/example
@@ -202,7 +202,7 @@ bp configure profile --profile [profile_name]
 
 ```shell
 bp configure set --profile [name] --region [region] --access-key [AK] --secret-key [SK] --endpoint [endpoint]
-bp configure set --profile [name] --mode ramrolearn --access-key [AK] --secret-key [SK] --account-id [account_id] --role-name [role_name]
+bp configure set --profile [name] --mode iamrole --access-key [AK] --secret-key [SK] --account-id [account_id] --role-name [role_name]
 bp configure set --profile [name] --mode oidc --oidc-token-file [token_file] --role-trn [role_trn]
 bp configure set --profile [name] --mode ecsrole --role-name [role_name]
 ```
@@ -330,7 +330,7 @@ no-browser: 在命令行中添加 `--no-browser` 参数会禁止自动打开浏�
 登录行为：
 - 如果既未提供 profile，也未提供 sso-session：无 session 时返回错误；只有一个 session 时直接使用；否则进入带搜索能力的交互式选择
 - 仅支持 device code flow；使用 `--no-browser` 可禁止自动打开浏览器
-- 运行业务命令时，如果缓存的 SSO access token 已过期或接近过期，CLI 会先尝试使用缓存的 refresh_token 静默刷新 access token，再请求角色凭证
+- 运行业务命令时，如果缓存的 SSO access token 已过期或接近过期，CLI 会先尝试使用缓存的 refresh_token 静默刷新 access token，再请求角色凭证。刷新后的 access token 会写回本地 token 缓存，后续命令以及基于 BytePlus SDK 的其他工具可直接复用，无需再次刷新
 - 如果 refresh_token 缺失、client registration 已过期或刷新失败，业务命令不会自动打开浏览器重新授权，而会提示你再次运行 `bp sso login`
 
 ##### SSO 退出（sso logout）

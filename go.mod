@@ -3,7 +3,7 @@ module github.com/byteplus-sdk/byteplus-cli
 go 1.12
 
 require (
-	github.com/byteplus-sdk/byteplus-go-sdk-v2 v1.0.68
+	github.com/byteplus-sdk/byteplus-go-sdk-v2 v1.0.88
 	github.com/google/uuid v1.3.0
 	github.com/inconshreveable/mousetrap v1.1.0 // indirect
 	github.com/jmespath/go-jmespath v0.4.0
